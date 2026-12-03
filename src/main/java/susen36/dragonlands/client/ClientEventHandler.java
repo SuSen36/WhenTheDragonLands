@@ -5,11 +5,11 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import susen36.dragonlands.EpicDragonFight;
+import susen36.dragonlands.DragonLands;
 import susen36.dragonlands.client.model.EnderDragonModel;
 import susen36.dragonlands.client.renderer.EnderDragonRenderer;
 
-@Mod.EventBusSubscriber(modid = EpicDragonFight.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = DragonLands.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientEventHandler {
 
 	@SubscribeEvent

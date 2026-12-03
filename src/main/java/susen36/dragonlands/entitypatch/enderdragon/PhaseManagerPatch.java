@@ -8,12 +8,12 @@ import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import susen36.dragonlands.EpicDragonFight;
+import susen36.dragonlands.DragonLands;
 import susen36.dragonlands.entitypatch.IDragonPatch;
 
 import java.util.Arrays;
 
-@Mod.EventBusSubscriber(modid = EpicDragonFight.MODID)
+@Mod.EventBusSubscriber(modid = DragonLands.MODID)
 public class PhaseManagerPatch extends EnderDragonPhaseManager {
 	private DragonPhaseInstance[] patchedPhases = new DragonPhaseInstance[EnderDragonPhase.getCount()];
 	

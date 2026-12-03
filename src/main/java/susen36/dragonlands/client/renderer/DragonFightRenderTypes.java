@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import susen36.dragonlands.EpicDragonFight;
+import susen36.dragonlands.DragonLands;
 
 import java.util.function.Function;
 
@@ -27,7 +27,7 @@ public class DragonFightRenderTypes extends RenderType {
 				.setLightmapState(LIGHTMAP)
 				.setOverlayState(OVERLAY)
 				.createCompositeState(true);
-		return create(EpicDragonFight.MODID + ":force_field", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, Mode.QUADS, 256, true, false, state);
+		return create(DragonLands.MODID + ":force_field", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, Mode.QUADS, 256, true, false, state);
 	});
 
 	public static RenderType forceField(ResourceLocation locationIn) {

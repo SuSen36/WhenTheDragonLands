@@ -13,13 +13,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
-import susen36.dragonlands.EpicDragonFight;
+import susen36.dragonlands.DragonLands;
 import susen36.dragonlands.client.anim.DragonAnimKeyFrames;
 import susen36.dragonlands.entitypatch.IDragonPatch;
 import susen36.dragonlands.entitypatch.enderdragon.PatchedPhases;
 
 public class EnderDragonModel extends HierarchicalModel<EnderDragon> {
-	public static final ModelLayerLocation DRAGON = new ModelLayerLocation(new ResourceLocation(EpicDragonFight.MODID, "dragon"), "main");
+	public static final ModelLayerLocation DRAGON = new ModelLayerLocation(new ResourceLocation(DragonLands.MODID, "dragon"), "main");
 	private final ModelPart root;
 	private float partialTick;
 	private final ModelPart body;

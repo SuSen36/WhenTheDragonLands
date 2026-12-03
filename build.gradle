@@ -21,7 +21,7 @@ apply plugin: 'org.spongepowered.mixin'
 
 version = mod_version
 group = 'suseen36.dragonlands'
-archivesBaseName = "${mod_id}-${minecraft_version}"
+archivesBaseName = "${mod_name.toLowerCase(Locale.ROOT).replace(' ', '_')}-${minecraft_version}"
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 

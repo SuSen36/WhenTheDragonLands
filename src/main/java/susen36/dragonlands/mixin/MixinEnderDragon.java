@@ -70,15 +70,13 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 	@Shadow @Final public EnderDragonPart head;
 	@Shadow @Final private EnderDragonPart neck;
 
-	@Unique private static final String PART_HURT = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z";
-
 	@Shadow private float sittingDamageReceived;
 	@Shadow @Final private EnderDragonPart tail1;
 	@Shadow @Final private EnderDragonPart tail2;
 	@Shadow @Final private EnderDragonPart tail3;
 	@Unique private static final EntityDataAccessor<CompoundTag> SWEEP_CLOCK = SynchedEntityData.defineId(EnderDragon.class, EntityDataSerializers.COMPOUND_TAG);
 	@Unique private static final EntityDataAccessor<CompoundTag> DEATH_TAKEOFF_CLOCK = SynchedEntityData.defineId(EnderDragon.class, EntityDataSerializers.COMPOUND_TAG);
-	@Unique private static final String DEATH_TAKEOFF_REMAINING = "EpicDragonDeathTakeoffTicks";
+	@Unique private static final String DEATH_TAKEOFF_REMAINING = "EnderDragonDeathTakeoffTicks";
 	@Unique private GroundTailSweep publishedSweep;
 	@Unique private int clientSweepOrigin;
 	@Unique private final double[] tailCenters = new double[9];
@@ -462,7 +460,7 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 		return 12000;
 	}
 
-	@Inject(method = PART_HURT, at = @At("HEAD"), cancellable = true, require = 1)
+	@Inject(method = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At("HEAD"), cancellable = true, require = 1)
 	private void ignoreProtectedPartHit(EnderDragonPart part, DamageSource source, float damage, CallbackInfoReturnable<Boolean> cir) {
 		Entity attacker = source.getEntity();
 		if (this.phaseManager.getCurrentPhase().getPhase() == PatchedPhases.DYING || this.entityData.get(DEATH_TAKEOFF_CLOCK).contains("End")
@@ -471,13 +469,13 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 		}
 	}
 
-	@ModifyExpressionValue(method = PART_HURT, at = @At(value = "CONSTANT", args = "floatValue=4.0"), require = 1)
+	@ModifyExpressionValue(method = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At(value = "CONSTANT", args = "floatValue=4.0"), require = 1)
 	private float bodyDamageDivisor(float original) {
 		return 2.0F;
 	}
 
 	// Vanilla only evaluates isExplosion for non-player sources, after part scaling.
-	@ModifyExpressionValue(method = PART_HURT, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/damagesource/DamageSource;isExplosion()Z"), require = 1)
+	@ModifyExpressionValue(method = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/damagesource/DamageSource;isExplosion()Z"), require = 1)
 	private boolean allowMobDamage(boolean allowed, @Local(argsOnly = true) LocalFloatRef damage, @Share("weakHit") LocalBooleanRef weakHit) {
 		if (!allowed) {
 			damage.set(damage.get() * 0.5F);
@@ -486,12 +484,12 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 		return allowed || !weakHit.get();
 	}
 
-	@ModifyReturnValue(method = PART_HURT, at = @At("RETURN"), require = 1)
+	@ModifyReturnValue(method = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At("RETURN"), require = 1)
 	private boolean rejectWeakMobHit(boolean result, @Share("weakHit") LocalBooleanRef weakHit) {
 		return result && !weakHit.get();
 	}
 
-	@Inject(method = PART_HURT, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;reallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z", shift = At.Shift.AFTER), cancellable = true, require = 1)
+	@Inject(method = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;reallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z", shift = At.Shift.AFTER), cancellable = true, require = 1)
 	private void finishPatchedPartHit(EnderDragonPart part, DamageSource source, float damage, CallbackInfoReturnable<Boolean> cir) {
 		boolean dying = this.isDeadOrDying();
 		if (!this.level.isClientSide && dying) {

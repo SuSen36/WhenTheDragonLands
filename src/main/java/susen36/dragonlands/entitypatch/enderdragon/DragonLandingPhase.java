@@ -27,7 +27,7 @@ public class DragonLandingPhase extends PatchedDragonPhase {
 	@Override
 	public void begin() {
 		this.actualLandingPhase = false;
-		if (!this.dragon.level.isClientSide()) {
+		if (!this.dragon.level().isClientSide()) {
 			this.landingPosition = this.getFarthestLandingPosition();
 			this.dragon.getPhaseManager().getPhase(PatchedPhases.GROUND_BATTLE).resetFlyCooldown();
 		}
@@ -50,7 +50,7 @@ public class DragonLandingPhase extends PatchedDragonPhase {
 			for (int dx = -range; dx <= range; ++dx) {
 				for (int dz = -range; dz <= range; ++dz) {
 					if (range == 0 || dx != 0 || dz != 0) {
-						BlockPos pos = this.dragon.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, new BlockPos(x + dx, 0, z + dz));
+						BlockPos pos = this.dragon.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, new BlockPos(x + dx, 0, z + dz));
 						Vec3 feet = Vec3.atBottomCenterOf(pos);
 						double distance = this.dragon.distanceToSqr(feet);
 						if (distance > farthest && this.hasLandingSurface(feet.x, feet.y, feet.z)) {
@@ -79,7 +79,7 @@ public class DragonLandingPhase extends PatchedDragonPhase {
 		if (!this.dragon.isNoGravity()) {
 			if (!this.hasLandingSurface(this.dragon.getX(), this.landingPosition.y, this.dragon.getZ())) {
 				this.dragon.getPhaseManager().setPhase(PatchedPhases.FLYING);
-			} else if (this.dragon.isOnGround()) {
+			} else if (this.dragon.onGround()) {
 				this.dragonpatch.playAnimation(Animations.FLY_TO_GROUND_EVENT, Animations.FLY_TO_GROUND_TICKS);
 				this.dragon.getPhaseManager().setPhase(PatchedPhases.GROUND_BATTLE);
 			}
@@ -137,14 +137,14 @@ public class DragonLandingPhase extends PatchedDragonPhase {
 		for (int bx = Mth.floor(body.minX); bx < Mth.ceil(body.maxX); ++bx) {
 			for (int bz = Mth.floor(body.minZ); bz < Mth.ceil(body.maxZ); ++bz) {
 				floor.set(bx, floorY, bz);
-				if (!this.dragon.level.getBlockState(floor).isFaceSturdy(this.dragon.level, floor, Direction.UP)) {
+				if (!this.dragon.level().getBlockState(floor).isFaceSturdy(this.dragon.level(), floor, Direction.UP)) {
 					return false;
 				}
 			}
 		}
 		AABB descent = body.expandTowards(0.0D, 4.0D, 0.0D);
-		return !this.dragon.level.getBlockCollisions(this.dragon, descent).iterator().hasNext()
-				&& !this.dragon.level.containsAnyLiquid(descent);
+		return !this.dragon.level().getBlockCollisions(this.dragon, descent).iterator().hasNext()
+				&& !this.dragon.level().containsAnyLiquid(descent);
 	}
 
 	@Nullable

@@ -25,7 +25,7 @@ public class DragonHurtByTargetGoal extends TargetGoal {
         int lastHurtTimestamp = this.mob.getLastHurtByMobTimestamp();
         LivingEntity attacker = this.mob.getLastHurtByMob();
         if (lastHurtTimestamp != this.timestamp && attacker != null) {
-            if (attacker.getType() == EntityType.PLAYER && this.mob.level.getGameRules().getBoolean(GameRules.RULE_UNIVERSAL_ANGER)) {
+            if (attacker.getType() == EntityType.PLAYER && this.mob.level().getGameRules().getBoolean(GameRules.RULE_UNIVERSAL_ANGER)) {
                 return false;
             } else {
                 for (Class<?> ignoredClass : this.toIgnoreDamage) {

@@ -35,7 +35,7 @@ public class DragonGroundBattlePhase extends PatchedDragonPhase {
 	public DragonGroundBattlePhase(EnderDragon dragon) {
 		super(dragon);
 		
-		if (!dragon.level.isClientSide()) {
+		if (!dragon.level().isClientSide()) {
 			this.combatBehaviors = DragonCombatBehaviors.ENDER_DRAGON.build(this.dragonpatch);
 		}
 	}
@@ -107,7 +107,7 @@ public class DragonGroundBattlePhase extends PatchedDragonPhase {
 		this.tailSweep = null;
 		if (event == Animations.LEFT_TAIL_SWEEP_EVENT || event == Animations.RIGHT_TAIL_SWEEP_EVENT) {
 			Sweep side = event == Animations.LEFT_TAIL_SWEEP_EVENT ? Sweep.LEFT : Sweep.RIGHT;
-			this.tailSweep = new GroundTailSweep(side, this.dragon.level.getGameTime(), this.tailPose());
+			this.tailSweep = new GroundTailSweep(side, this.dragon.level().getGameTime(), this.tailPose());
 		}
 	}
 
@@ -125,7 +125,7 @@ public class DragonGroundBattlePhase extends PatchedDragonPhase {
 			if (!this.canContinueSweep()) {
 				this.tailSweep = null;
 			} else {
-				attack.advance(this.dragon.level.getGameTime(), this.tailPose());
+				attack.advance(this.dragon.level().getGameTime(), this.tailPose());
 				if (attack.finished()) {
 					this.tailSweep = null;
 				}
@@ -136,7 +136,7 @@ public class DragonGroundBattlePhase extends PatchedDragonPhase {
 	/** Called on the server after both lower-tail parts have their animated positions for this tick. */
 	public void hitWithTailPart(GroundTailSweep attack, EnderDragonPart part) {
 		if (this.tailSweep == attack && attack.isStriking() && this.canContinueSweep()) {
-			for (Entity entity : this.dragon.level.getEntities(this.dragon, part.getBoundingBox().inflate(2.5D), EntitySelector.NO_CREATIVE_OR_SPECTATOR)) {
+			for (Entity entity : this.dragon.level().getEntities(this.dragon, part.getBoundingBox().inflate(2.5D), EntitySelector.NO_CREATIVE_OR_SPECTATOR)) {
 				if (this.tailSweep != attack || !this.canContinueSweep()) {
 					break;
 				}
@@ -172,7 +172,7 @@ public class DragonGroundBattlePhase extends PatchedDragonPhase {
 			this.lastChasePosition = null;
 			this.noPathWarningCounter = 0;
 			this.dragonpatch.rotateTo(target, 6.0F, false);
-		} else if (this.dragon.isOnGround() && this.dragon.tickCount >= this.nextPathCheck) {
+		} else if (this.dragon.onGround() && this.dragon.tickCount >= this.nextPathCheck) {
 			this.nextPathCheck = this.dragon.tickCount + 20;
 			Vec3 position = this.dragon.position();
 			boolean stalled = this.lastChasePosition != null && position.distanceToSqr(this.lastChasePosition) < 0.25D;

@@ -2,8 +2,7 @@ package susen36.dragonlands.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Matrix4f;
-import com.mojang.math.Vector3f;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EndCrystalRenderer;
@@ -16,6 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import org.joml.Matrix4f;
 import susen36.dragonlands.client.model.EnderDragonModel;
 import susen36.dragonlands.client.renderer.layer.DragonDissolveLayer;
 import susen36.dragonlands.client.renderer.layer.DragonEyesLayer;
@@ -39,11 +39,11 @@ public class EnderDragonRenderer extends LivingEntityRenderer<EnderDragon, Ender
 		if (weight > 0.0F) {
 			float yaw = (float)dragon.getLatencyPos(7, partialTicks)[0];
 			float rise = (float)(dragon.getLatencyPos(5, partialTicks)[1] - dragon.getLatencyPos(10, partialTicks)[1]);
-			poseStack.mulPose(Vector3f.YP.rotationDegrees(180.0F - Mth.rotLerp(weight, bodyYaw, yaw)));
+			poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - Mth.rotLerp(weight, bodyYaw, yaw)));
 			// The baked root has a half-turn relative to vanilla, reversing the renderer's pitch axis.
-			poseStack.mulPose(Vector3f.XP.rotationDegrees(-rise * 10.0F * weight));
+			poseStack.mulPose(Axis.XP.rotationDegrees(-rise * 10.0F * weight));
 		} else {
-			poseStack.mulPose(Vector3f.YP.rotationDegrees(180.0F - bodyYaw));
+			poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
 		}
 	}
 
@@ -93,12 +93,12 @@ public class EnderDragonRenderer extends LivingEntityRenderer<EnderDragon, Ender
 		poseStack.translate(0.0F, -1.0F, -2.0F);
 
 		for(int i = 0; (float)i < (f5 + f5 * f5) / 2.0F * 60.0F; ++i) {
-			poseStack.mulPose(Vector3f.XP.rotationDegrees(random.nextFloat() * 360.0F));
-			poseStack.mulPose(Vector3f.YP.rotationDegrees(random.nextFloat() * 360.0F));
-			poseStack.mulPose(Vector3f.ZP.rotationDegrees(random.nextFloat() * 360.0F));
-			poseStack.mulPose(Vector3f.XP.rotationDegrees(random.nextFloat() * 360.0F));
-			poseStack.mulPose(Vector3f.YP.rotationDegrees(random.nextFloat() * 360.0F));
-			poseStack.mulPose(Vector3f.ZP.rotationDegrees(random.nextFloat() * 360.0F + f5 * 90.0F));
+			poseStack.mulPose(Axis.XP.rotationDegrees(random.nextFloat() * 360.0F));
+			poseStack.mulPose(Axis.YP.rotationDegrees(random.nextFloat() * 360.0F));
+			poseStack.mulPose(Axis.ZP.rotationDegrees(random.nextFloat() * 360.0F));
+			poseStack.mulPose(Axis.XP.rotationDegrees(random.nextFloat() * 360.0F));
+			poseStack.mulPose(Axis.YP.rotationDegrees(random.nextFloat() * 360.0F));
+			poseStack.mulPose(Axis.ZP.rotationDegrees(random.nextFloat() * 360.0F + f5 * 90.0F));
 			float f3 = random.nextFloat() * 20.0F + 5.0F + f7 * 10.0F;
 			float f4 = random.nextFloat() * 2.0F + 1.0F + f7 * 2.0F;
 			Matrix4f matrix4f = poseStack.last().pose();

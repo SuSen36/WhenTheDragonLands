@@ -87,7 +87,7 @@ public interface IDragonPatch {
 	}
 
 	default void setAttakTargetSync(LivingEntity entityIn) {
-		if (!this.getOriginal().level.isClientSide()) {
+		if (!this.getOriginal().level().isClientSide()) {
 			this.getOriginal().setTarget(entityIn);
 		}
 	}

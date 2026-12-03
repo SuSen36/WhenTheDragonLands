@@ -27,13 +27,13 @@ public abstract class MixinDragonFlightNodes {
 	@ModifyExpressionValue(method = "findClosestNode()I", at = @At(value = "CONSTANT", args = "floatValue=40.0"), require = 2, allow = 2)
 	private float middleFlightRadius(float radius) {
 		EnderDragon dragon = (EnderDragon)(Object)this;
-		return dragon.level.dimension() == Level.END ? 28.0F : radius;
+		return dragon.level().dimension() == Level.END ? 28.0F : radius;
 	}
 
 	@Inject(method = "findClosestNode()I", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;findClosestNode(DDD)I"), require = 1)
 	private void checkFlightEdges(CallbackInfoReturnable<Integer> callback) {
 		EnderDragon dragon = (EnderDragon)(Object)this;
-		if (!this.flightEdgesChecked && dragon.level instanceof ServerLevel level && level.dimension() == Level.END) {
+		if (!this.flightEdgesChecked && dragon.level() instanceof ServerLevel level && level.dimension() == Level.END) {
 			List<SpikeFeature.EndSpike> spikes = SpikeFeature.getSpikesForLevel(level);
 			updateFlightEdges(this.nodes, this.nodeAdjacency, spikes, dragon.getBbWidth());
 			this.flightEdgesChecked = true;

@@ -1,7 +1,6 @@
 package susen36.dragonlands.entitypatch.enderdragon;
 
-import com.mojang.math.Quaternion;
-import com.mojang.math.Vector3f;
+import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
@@ -16,6 +15,7 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 public class DragonAirstrikePhase extends PatchedDragonPhase {
 	private Vec3 startpos;
@@ -29,16 +29,16 @@ public class DragonAirstrikePhase extends PatchedDragonPhase {
 	public void begin() {
 		this.startpos = this.dragon.position();
 		this.isActuallyAttacking = false;
-		this.dragon.level.playLocalSound(this.dragon.getX(), this.dragon.getY(), this.dragon.getZ(), SoundEvents.ENDER_DRAGON_GROWL, this.dragon.getSoundSource(), 5.0F, 0.8F + this.dragon.getRandom().nextFloat() * 0.3F, false);
+		this.dragon.level().playLocalSound(this.dragon.getX(), this.dragon.getY(), this.dragon.getZ(), SoundEvents.ENDER_DRAGON_GROWL, this.dragon.getSoundSource(), 5.0F, 0.8F + this.dragon.getRandom().nextFloat() * 0.3F, false);
 	}
 	
 	@Override
 	public void end() {
 		this.dragonpatch.setAttakTargetSync(null);
 
-		if (this.dragonpatch.getOriginal().level.isClientSide()) {
+		if (this.dragonpatch.getOriginal().level().isClientSide()) {
 			Minecraft.getInstance().getSoundManager().stop(SoundEvents.ENDER_DRAGON_GROWL.getLocation(), SoundSource.HOSTILE);
-			this.dragon.level.playLocalSound(this.dragon.getX(), this.dragon.getY(), this.dragon.getZ(), SoundEvents.ENDER_DRAGON_SHOOT, this.dragon.getSoundSource(), 5.0F, 1.0F, false);
+			this.dragon.level().playLocalSound(this.dragon.getX(), this.dragon.getY(), this.dragon.getZ(), SoundEvents.ENDER_DRAGON_SHOOT, this.dragon.getSoundSource(), 5.0F, 1.0F, false);
 		}
 	}
 	
@@ -54,7 +54,7 @@ public class DragonAirstrikePhase extends PatchedDragonPhase {
 			Vec3 vec31 = this.dragon.getTarget().position().add(0.0D, 12.0D, 0.0D);
 			
 			if (!this.isActuallyAttacking && vec31.subtract(this.dragon.position()).lengthSqr() < 900.0F) {
-				this.dragon.level.playLocalSound(this.dragon.getX(), this.dragon.getY(), this.dragon.getZ(), SoundEvents.ENDER_DRAGON_GROWL, this.dragon.getSoundSource(), 5.0F, 1.0F, false);
+				this.dragon.level().playLocalSound(this.dragon.getX(), this.dragon.getY(), this.dragon.getZ(), SoundEvents.ENDER_DRAGON_GROWL, this.dragon.getSoundSource(), 5.0F, 1.0F, false);
 				this.isActuallyAttacking = true;
 			}
 		}
@@ -68,12 +68,12 @@ public class DragonAirstrikePhase extends PatchedDragonPhase {
 
 				float speed = Math.min((60.0F - (Math.abs(xDeg) + Math.abs(zDeg))) / 20.0F, 1.0F);
 
-				particleDelta.transform(new Quaternion(Vector3f.XP, xDeg, true));
-				particleDelta.transform(new Quaternion(Vector3f.ZP, zDeg, true));
+				particleDelta.rotate(Axis.XP.rotationDegrees(xDeg));
+				particleDelta.rotate(Axis.ZP.rotationDegrees(zDeg));
 
 				particleDelta.mul(speed);
 
-				this.dragon.level.addAlwaysVisibleParticle(
+				this.dragon.level().addAlwaysVisibleParticle(
 						ParticleTypes.DRAGON_BREATH,
 						mouthOffset.x,
 						mouthOffset.y,
@@ -127,7 +127,7 @@ public class DragonAirstrikePhase extends PatchedDragonPhase {
 				if (this.isActuallyAttacking) {
 					if (this.dragon.tickCount % 5 == 0) {
 						Vec3 createpos = this.dragon.position().add(this.dragon.getLookAngle().scale(-4.5D));
-						AreaEffectCloud breatharea = new AreaEffectCloud(this.dragon.level, createpos.x, createpos.y, createpos.z);
+						AreaEffectCloud breatharea = new AreaEffectCloud(this.dragon.level(), createpos.x, createpos.y, createpos.z);
 						breatharea.setOwner(this.dragon);
 						breatharea.setWaitTime(0);
 						breatharea.setRadius(0.5F);
@@ -135,7 +135,7 @@ public class DragonAirstrikePhase extends PatchedDragonPhase {
 						breatharea.setRadiusPerTick(0.2F);
 						breatharea.setParticle(ParticleTypes.DRAGON_BREATH);
 						breatharea.addEffect(new MobEffectInstance(MobEffects.HARM, 1, 1));
-						this.dragon.level.addFreshEntity(breatharea);
+						this.dragon.level().addFreshEntity(breatharea);
 					}
 				}
 			} else {

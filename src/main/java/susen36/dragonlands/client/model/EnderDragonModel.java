@@ -1,9 +1,7 @@
 package susen36.dragonlands.client.model;
 
 
-import com.mojang.math.Quaternion;
-import com.mojang.math.Vector3f;
-
+import com.mojang.math.Axis;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -13,6 +11,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import susen36.dragonlands.EpicDragonFight;
 import susen36.dragonlands.client.anim.DragonAnimKeyFrames;
 import susen36.dragonlands.entitypatch.IDragonPatch;
@@ -218,7 +218,7 @@ public class EnderDragonModel extends HierarchicalModel<EnderDragon> {
 				double[] five = entity.getLatencyPos(5, this.partialTick);
 				float turn = Mth.wrapDegrees((float)(five[0] - entity.getLatencyPos(10, this.partialTick)[0]));
 				float rollReference = Mth.wrapDegrees((float)(five[0] + turn * 0.5F));
-				Quaternion animatedBody = rotationZYX(this.body.xRot, this.body.yRot, this.body.zRot);
+				Quaternionf animatedBody = rotationZYX(this.body.xRot, this.body.yRot, this.body.zRot);
 				float bank = -turn * 1.5F * Mth.DEG_TO_RAD * weight;
 				// Vanilla pivots at Y=16 model pixels; its body origin is Y=4, as measured on the same mesh.
 				float shiftX = 12.0F * Mth.sin(bank);
@@ -226,18 +226,18 @@ public class EnderDragonModel extends HierarchicalModel<EnderDragon> {
 				this.body.x += shiftX;
 				this.body.y += shiftY;
 				this.body.zRot += bank;
-				Quaternion bankedBody = rotationZYX(this.body.xRot, this.body.yRot, this.body.zRot);
+				Quaternionf bankedBody = rotationZYX(this.body.xRot, this.body.yRot, this.body.zRot);
 				if (bank != 0.0F) {
 					// Vanilla renders these chains outside the banked torso group. Undo the inherited pivot too.
-					Quaternion inverseBanked = bankedBody.copy();
-					inverseBanked.conj();
+					Quaternionf inverseBanked = new Quaternionf(bankedBody);
+					inverseBanked.conjugate();
 					keepAttachment(this.neck[0], animatedBody, inverseBanked, shiftX, shiftY);
 					keepAttachment(this.tail[0], animatedBody, inverseBanked, shiftX, shiftY);
 				}
 
 				double[] base = entity.getLatencyPos(6, this.partialTick);
-				Quaternion animatedChain = animatedBody.copy();
-				Quaternion parentPose = bankedBody;
+				Quaternionf animatedChain = new Quaternionf(animatedBody);
+				Quaternionf parentPose = bankedBody;
 				for (int i = 0; i < this.neck.length; ++i) {
 					boolean head = i == 5;
 					double[] sample = i == 0 ? five : entity.getLatencyPos(5 - i, this.partialTick);
@@ -276,28 +276,28 @@ public class EnderDragonModel extends HierarchicalModel<EnderDragon> {
 		}
 	}
 
-	private static void keepAttachment(ModelPart joint, Quaternion animatedBody, Quaternion inverseBanked, float shiftX, float shiftY) {
+	private static void keepAttachment(ModelPart joint, Quaternionf animatedBody, Quaternionf inverseBanked, float shiftX, float shiftY) {
 		Vector3f offset = new Vector3f(joint.x, joint.y, joint.z);
-		offset.transform(animatedBody);
+		offset.rotate(animatedBody);
 		offset.add(-shiftX, -shiftY, 0.0F);
-		offset.transform(inverseBanked);
+		offset.rotate(inverseBanked);
 		joint.setPos(offset.x(), offset.y(), offset.z());
 	}
 
 	// Advance the keyframed chain, pose this joint, and return the absolute orientation for its children.
-	private static Quaternion applySegment(ModelPart part, Quaternion animatedChain, Quaternion parentPose,
+	private static Quaternionf applySegment(ModelPart part, Quaternionf animatedChain, Quaternionf parentPose,
 			float pitch, float yaw, float roll, float twistDegrees) {
 		animatedChain.mul(rotationZYX(part.xRot, part.yRot, part.zRot));
-		Quaternion segmentPose = rotationZYX(pitch, yaw, roll);
+		Quaternionf segmentPose = rotationZYX(pitch, yaw, roll);
 		segmentPose.mul(animatedChain);
 		if (twistDegrees != 0.0F) {
-			segmentPose.mul(Vector3f.ZP.rotationDegrees(twistDegrees));
+			segmentPose.mul(Axis.ZP.rotationDegrees(twistDegrees));
 		}
 
-		Quaternion local = parentPose.copy();
-		local.conj();
+		Quaternionf local = new Quaternionf(parentPose);
+		local.conjugate();
 		local.mul(segmentPose);
-		float x = local.i(), y = local.j(), z = local.k(), w = local.r();
+		float x = local.x(), y = local.y(), z = local.z(), w = local.w();
 		float sinY = 2.0F * (w * y - z * x);
 		float norm = x * x + y * y + z * z + w * w;
 		float yRot = (float)Math.asin(Mth.clamp(sinY / norm, -1.0F, 1.0F));
@@ -311,11 +311,8 @@ public class EnderDragonModel extends HierarchicalModel<EnderDragon> {
 		return segmentPose;
 	}
 
-	private static Quaternion rotationZYX(float x, float y, float z) {
-		// (Rx(-x) Ry(-y) Rz(-z))^-1 is ModelPart's Rz(z) Ry(y) Rx(x).
-		Quaternion rotation = Quaternion.fromXYZ(-x, -y, -z);
-		rotation.conj();
-		return rotation;
+	private static Quaternionf rotationZYX(float x, float y, float z) {
+		return new Quaternionf().rotationZYX(z, y, x);
 	}
 
 	@Override

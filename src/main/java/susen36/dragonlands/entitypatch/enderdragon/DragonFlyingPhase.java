@@ -101,12 +101,12 @@ public class DragonFlyingPhase extends PatchedDragonPhase {
 	private void selectNextPhase() {
 		int crystalsAlive = this.dragon.getDragonFight() != null ? this.dragon.getDragonFight().getCrystalsAlive() : 0;
 		LivingEntity target = this.getSelectedTarget();
-		if (target != null && isInEndSpikes(target) && !target.isOnGround()) {
+		if (target != null && isInEndSpikes(target) && !target.onGround()) {
 			if (this.dragon.getRandom().nextInt(crystalsAlive / 2 + 2) == 0) {
 				this.dragon.getPhaseManager().setPhase(PatchedPhases.LANDING);
 			}
 		} else if (target != null) {
-			BlockPos blockpos = this.dragon.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(EndPodiumFeature.END_PODIUM_LOCATION));
+			BlockPos blockpos = this.dragon.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, EndPodiumFeature.getLocation(this.dragon.getFightOrigin()));
 			if (!isWithinAltarVerticalRange(target) && !this.executeAirstrike && (this.dragon.getRandom().nextInt(Mth.abs((int) (blockpos.distToCenterSqr(target.position()) / 512.0D)) + 2) == 0 || this.dragon.getRandom().nextFloat() < 0.05F + crystalsAlive * crystalsAlive * 0.007F)) {
 				if (isInEndSpikes(target)) {
 					this.executeAirstrike = true;

@@ -3,13 +3,13 @@ package susen36.dragonlands.mixin;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Matrix4f;
-import com.mojang.math.Vector3f;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EndCrystalRenderer;
 import net.minecraft.client.renderer.entity.EnderDragonRenderer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -25,7 +25,7 @@ public abstract class MixinEndCrystalRenderer {
 			float pulseScale = 1.0F + Mth.sin((enderCrystal.tickCount + partialTicks) * 0.15F) * 0.08F;
 
 			poseStack.pushPose();
-			poseStack.mulPose(Vector3f.YP.rotationDegrees(enderCrystal.tickCount * 2.0F + partialTicks * 2.0F));
+			poseStack.mulPose(Axis.YP.rotationDegrees(enderCrystal.tickCount * 2.0F + partialTicks * 2.0F));
 			poseStack.scale(pulseScale * 1.2F, pulseScale * 1.2F, pulseScale * 1.2F);
 
 			RenderSystem.setShaderTexture(0, EnderDragonRenderer.CRYSTAL_BEAM_LOCATION);

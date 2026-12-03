@@ -1,6 +1,5 @@
 package susen36.dragonlands.mixin;
 
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.boss.EnderDragonPart;
@@ -45,7 +44,7 @@ public abstract class MixinDragonFireball extends AbstractHurtingProjectile {
 		DragonFireball fireball = (DragonFireball) (Object) this;
 
 		if (fireball.getOwner() != null && !entity.is(fireball.getOwner())) {
-			entity.hurt(DamageSource.indirectMagic(fireball, fireball.getOwner()), 4.0F);
+			entity.hurt(fireball.damageSources().indirectMagic(fireball, fireball.getOwner()), 4.0F);
 		}
 	}
 }

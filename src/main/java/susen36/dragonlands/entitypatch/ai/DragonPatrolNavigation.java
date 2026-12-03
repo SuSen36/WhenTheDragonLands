@@ -24,7 +24,7 @@ public final class DragonPatrolNavigation extends FlyingPathNavigation {
 	private boolean localFlight;
 
 	public DragonPatrolNavigation(EnderDragon dragon) {
-		super(dragon, dragon.level);
+		super(dragon, dragon.level());
 		this.dragon = dragon;
 	}
 

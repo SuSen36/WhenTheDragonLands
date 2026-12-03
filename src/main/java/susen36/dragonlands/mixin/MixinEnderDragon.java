@@ -70,15 +70,13 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 	@Shadow @Final public EnderDragonPart head;
 	@Shadow @Final private EnderDragonPart neck;
 
-	@Unique private static final String PART_HURT = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z";
-
 	@Shadow private float sittingDamageReceived;
 	@Shadow @Final private EnderDragonPart tail1;
 	@Shadow @Final private EnderDragonPart tail2;
 	@Shadow @Final private EnderDragonPart tail3;
 	@Unique private static final EntityDataAccessor<CompoundTag> SWEEP_CLOCK = SynchedEntityData.defineId(EnderDragon.class, EntityDataSerializers.COMPOUND_TAG);
 	@Unique private static final EntityDataAccessor<CompoundTag> DEATH_TAKEOFF_CLOCK = SynchedEntityData.defineId(EnderDragon.class, EntityDataSerializers.COMPOUND_TAG);
-	@Unique private static final String DEATH_TAKEOFF_REMAINING = "EpicDragonDeathTakeoffTicks";
+	@Unique private static final String DEATH_TAKEOFF_REMAINING = "EnderDragonDeathTakeoffTicks";
 	@Unique private GroundTailSweep publishedSweep;
 	@Unique private int clientSweepOrigin;
 	@Unique private final double[] tailCenters = new double[9];
@@ -129,11 +127,11 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 	private void onInit(CallbackInfo ci) {
 		this.noPhysics = false;
 		PhaseManagerPatch.install(this.getSelf());
-		this.maxUpStep = 1.25F;
-		if (!this.level.isClientSide) {
+		this.setMaxUpStep(1.25F);
+		if (!this.level().isClientSide) {
 			this.moveControl = new DragonGroundMoveControl(this.getSelf());
 		}
-		if (this.level.isClientSide && this.phaseManager.getCurrentPhase().getPhase() == PatchedPhases.FLYING) {
+		if (this.level().isClientSide && this.phaseManager.getCurrentPhase().getPhase() == PatchedPhases.FLYING) {
 			// Also gives a dragon first tracked during death a valid, entity-owned flight clock.
 			this.flyAnimationState.start(this.tickCount);
 		}
@@ -156,7 +154,7 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 				this.setFlyingPhase(false);
 			}
 		}
-		if (!this.level.isClientSide && tag.contains(DEATH_TAKEOFF_REMAINING, 3)
+		if (!this.level().isClientSide && tag.contains(DEATH_TAKEOFF_REMAINING, 3)
 				&& this.phaseManager.getCurrentPhase().getPhase() == PatchedPhases.FLYING) {
 			int remaining = Mth.clamp(tag.getInt(DEATH_TAKEOFF_REMAINING), 1, Animations.GROUND_TO_FLY_TICKS);
 			this.actionTimer = remaining;
@@ -169,14 +167,14 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 	private void saveDeathTakeoff(CompoundTag tag, CallbackInfo ci) {
 		CompoundTag clock = this.entityData.get(DEATH_TAKEOFF_CLOCK);
 		if (clock.contains("End")) {
-			tag.putInt(DEATH_TAKEOFF_REMAINING, (int)Math.max(1L, clock.getLong("End") - this.level.getGameTime()));
+			tag.putInt(DEATH_TAKEOFF_REMAINING, (int)Math.max(1L, clock.getLong("End") - this.level().getGameTime()));
 		}
 	}
 
 	@Unique
 	private void setDeathTakeoffClock(int ticks) {
 		CompoundTag clock = new CompoundTag();
-		clock.putLong("End", this.level.getGameTime() + ticks);
+		clock.putLong("End", this.level().getGameTime() + ticks);
 		this.entityData.set(DEATH_TAKEOFF_CLOCK, clock);
 	}
 
@@ -189,33 +187,33 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 	@Override
 	public void tick() {
 		CompoundTag deathTakeoff = this.entityData.get(DEATH_TAKEOFF_CLOCK);
-		if (!this.level.isClientSide && deathTakeoff.contains("End")) {
-			if (this.level.getGameTime() >= deathTakeoff.getLong("End")) {
+		if (!this.level().isClientSide && deathTakeoff.contains("End")) {
+			if (this.level().getGameTime() >= deathTakeoff.getLong("End")) {
 				this.entityData.set(DEATH_TAKEOFF_CLOCK, new CompoundTag());
 				this.actionTimer = 0;
 				this.phaseManager.setPhase(PatchedPhases.DYING);
 			} else {
 				// Keep normal flying AI out of combat until the liftoff clip completes.
-				this.actionTimer = (int)(deathTakeoff.getLong("End") - this.level.getGameTime()) + 1;
+				this.actionTimer = (int)(deathTakeoff.getLong("End") - this.level().getGameTime()) + 1;
 				this.setHealth(1.0F);
 			}
 		}
-		if (!this.level.isClientSide && this.isNoAi() && this.phaseManager.getCurrentPhase().getPhase() == PatchedPhases.DYING) {
+		if (!this.level().isClientSide && this.isNoAi() && this.phaseManager.getCurrentPhase().getPhase() == PatchedPhases.DYING) {
 			// NoAI skips DragonDeathPhase.doServerTick; never leave a dying dragon stuck at one HP.
 			this.setHealth(0.0F);
 		}
 		super.tick();
 
-		if (this.level.isClientSide()) {
+		if (this.level().isClientSide()) {
 			if (this.getSelf().dragonDeathTime == 0) {
 				this.tickClientAnimations(deathTakeoff);
 			}
 		} else {
 			EnderDragonPhase<?> currentPhase = this.phaseManager.getCurrentPhase().getPhase();
 			this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
-			if (this.level instanceof ServerLevel serverLevel) {
-				EndDragonFight dragonFight = serverLevel.dragonFight();
-				if (dragonFight != null && this.getUUID().equals(dragonFight.dragonUUID)) {
+			if (this.level() instanceof ServerLevel serverLevel) {
+				EndDragonFight dragonFight = serverLevel.getDragonFight();
+				if (dragonFight != null && this.getUUID().equals(dragonFight.getDragonUUID())) {
 					this.bossEvent.setColor(BossEvent.BossBarColor.PURPLE);
 				} else {
 					this.bossEvent.setColor(BossEvent.BossBarColor.PINK);
@@ -269,17 +267,17 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 		if (currentPhase == PatchedPhases.DYING || deathTakeoff.contains("End") || this.isDeadOrDying()) {
 			this.flightHistoryWeightO = this.flightHistoryWeight = 0.0F;
 		} else {
-			boolean airborne = this.usesFlightMovement() && !this.isOnGround();
+			boolean airborne = this.usesFlightMovement() && !this.onGround();
 			if (airborne && (this.flightHistoryWeight < 1.0F || this.groundToFlyAnimationState.isStarted())) {
 				// setFlyingPhase clears onGround before lift-off. Test the sole, not the animation clock.
 				AABB box = this.getBoundingBox();
 				AABB sole = new AABB(box.minX, box.minY - 0.0625D, box.minZ, box.maxX, box.minY, box.maxZ);
-				airborne = !this.level.getBlockCollisions(this, sole).iterator().hasNext();
+				airborne = !this.level().getBlockCollisions(this, sole).iterator().hasNext();
 			}
 			this.flightHistoryWeight = Mth.approach(this.flightHistoryWeight, airborne ? 1.0F : 0.0F, 0.125F);
 		}
 		if (currentPhase == PatchedPhases.FLYING && deathTakeoff.contains("End")) {
-			int remaining = (int)Math.max(0L, Math.min(Animations.GROUND_TO_FLY_TICKS, deathTakeoff.getLong("End") - this.level.getGameTime()));
+			int remaining = (int)Math.max(0L, Math.min(Animations.GROUND_TO_FLY_TICKS, deathTakeoff.getLong("End") - this.level().getGameTime()));
 			if (remaining > 0 && !this.groundToFlyAnimationState.isStarted()) {
 				this.groundToFlyAnimationState.start(this.tickCount - (Animations.GROUND_TO_FLY_TICKS - remaining));
 			}
@@ -331,7 +329,7 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 	@Unique
 	private void updateClientTailSweep(EnderDragonPhase<?> phase) {
 		CompoundTag clock = this.entityData.get(SWEEP_CLOCK);
-		long age = this.level.getGameTime() - clock.getLong("Start");
+		long age = this.level().getGameTime() - clock.getLong("Start");
 		Sweep side = clock.getBoolean("Left") ? Sweep.LEFT : Sweep.RIGHT;
 		if (clock.contains("Start") && age >= 0 && age < GroundTailSweep.durationTicks(side)
 				&& phase == PatchedPhases.GROUND_BATTLE && this.isAlive() && !this.isNoAi()) {
@@ -380,7 +378,7 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 
 	@Override
 	public void handleEntityEvent(byte event) {
-		boolean useVanillaHandler = !this.level.isClientSide() || this.getSelf().dragonDeathTime != 0;
+		boolean useVanillaHandler = !this.level().isClientSide() || this.getSelf().dragonDeathTime != 0;
 		if (!useVanillaHandler) {
 			switch (event) {
 				case Animations.FLY_TO_GROUND_EVENT -> this.flyToGroundAnimationState.start(this.tickCount);
@@ -442,9 +440,9 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 					Vec3 headPos = this.head.position();
 					Vec3 targetPos = target.getEyePosition();
 					Vec3 dir = targetPos.subtract(headPos).normalize();
-					DragonFireball fireball = new DragonFireball(this.level, this, dir.x, dir.y, dir.z);
+					DragonFireball fireball = new DragonFireball(this.level(), this, dir.x, dir.y, dir.z);
 					fireball.setPos(headPos);
-					this.level.addFreshEntity(fireball);
+					this.level().addFreshEntity(fireball);
 				}
 			}
 		}
@@ -462,7 +460,7 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 		return 12000;
 	}
 
-	@Inject(method = PART_HURT, at = @At("HEAD"), cancellable = true, require = 1)
+	@Inject(method = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At("HEAD"), cancellable = true, require = 1)
 	private void ignoreProtectedPartHit(EnderDragonPart part, DamageSource source, float damage, CallbackInfoReturnable<Boolean> cir) {
 		Entity attacker = source.getEntity();
 		if (this.phaseManager.getCurrentPhase().getPhase() == PatchedPhases.DYING || this.entityData.get(DEATH_TAKEOFF_CLOCK).contains("End")
@@ -471,13 +469,13 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 		}
 	}
 
-	@ModifyExpressionValue(method = PART_HURT, at = @At(value = "CONSTANT", args = "floatValue=4.0"), require = 1)
+	@ModifyExpressionValue(method = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At(value = "CONSTANT", args = "floatValue=4.0"), require = 1)
 	private float bodyDamageDivisor(float original) {
 		return 2.0F;
 	}
 
-	// Vanilla only evaluates isExplosion for non-player sources, after part scaling.
-	@ModifyExpressionValue(method = PART_HURT, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/damagesource/DamageSource;isExplosion()Z"), require = 1)
+	// Vanilla only checks the always_hurts_ender_dragons tag for non-player sources, after part scaling.
+	@ModifyExpressionValue(method = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/damagesource/DamageSource;is(Lnet/minecraft/tags/TagKey;)Z"), require = 1)
 	private boolean allowMobDamage(boolean allowed, @Local(argsOnly = true) LocalFloatRef damage, @Share("weakHit") LocalBooleanRef weakHit) {
 		if (!allowed) {
 			damage.set(damage.get() * 0.5F);
@@ -486,20 +484,20 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 		return allowed || !weakHit.get();
 	}
 
-	@ModifyReturnValue(method = PART_HURT, at = @At("RETURN"), require = 1)
+	@ModifyReturnValue(method = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At("RETURN"), require = 1)
 	private boolean rejectWeakMobHit(boolean result, @Share("weakHit") LocalBooleanRef weakHit) {
 		return result && !weakHit.get();
 	}
 
-	@Inject(method = PART_HURT, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;reallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z", shift = At.Shift.AFTER), cancellable = true, require = 1)
+	@Inject(method = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;reallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z", shift = At.Shift.AFTER), cancellable = true, require = 1)
 	private void finishPatchedPartHit(EnderDragonPart part, DamageSource source, float damage, CallbackInfoReturnable<Boolean> cir) {
 		boolean dying = this.isDeadOrDying();
-		if (!this.level.isClientSide && dying) {
+		if (!this.level().isClientSide && dying) {
 			this.setHealth(1.0F);
 			this.actionTimer = 0;
 			this.pendingServerEvent = 0;
 			this.pendingServerEventTicks = 0;
-			if (!this.isFlyingPhase() || !this.usesFlightMovement() && this.isOnGround()) {
+			if (!this.isFlyingPhase() || !this.usesFlightMovement() && this.onGround()) {
 				this.setDeathTakeoffClock(Animations.GROUND_TO_FLY_TICKS);
 				this.takeOff();
 			} else {
@@ -546,7 +544,7 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 	@Inject(method = "aiStep", at = @At("HEAD"))
 	private void stepGroundedNoAi(CallbackInfo ci) {
 		// NoAI skips the dragon's entire phase branch, but should not suspend gravity.
-		if (!this.level.isClientSide && this.isAlive() && this.isNoAi() && !this.usesFlightMovement()) {
+		if (!this.level().isClientSide && this.isAlive() && this.isNoAi() && !this.usesFlightMovement()) {
 			this.setZza(0.0F);
 			super.aiStep();
 		}
@@ -675,7 +673,7 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 
 	@Override
 	public void setFlyingPhase(boolean isFlying) {
-		if (!this.level.isClientSide) {
+		if (!this.level().isClientSide) {
 			this.setNoGravity(isFlying);
 		}
 		if (isFlying) {
@@ -689,7 +687,7 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 
 	@Unique
 	private void updateGroundPhaseAttributes() {
-		if (!this.getOriginal().level.isClientSide()) {
+		if (!this.getOriginal().level().isClientSide()) {
 			AttributeInstance armorAttribute = this.getAttribute(Attributes.ARMOR);
 			if (armorAttribute != null) {
 				armorAttribute.removeModifier(LANDED_ARMOR_MODIFIER);
@@ -742,7 +740,7 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 
 	@Override
 	public void playAnimation(byte event, int actionTicks) {
-		if (!this.level.isClientSide()) {
+		if (!this.level().isClientSide()) {
 			this.actionTimer = actionTicks;
 			if (this.phaseManager.getCurrentPhase() instanceof DragonGroundBattlePhase groundBattle) {
 				groundBattle.onServerAction(event);
@@ -752,7 +750,7 @@ public abstract class MixinEnderDragon extends Mob implements IDragonPatch {
 					this.pendingServerEventTicks = 0;
 				}
 			}
-			this.level.broadcastEntityEvent(this, event);
+			this.level().broadcastEntityEvent(this, event);
 		}
 	}
 

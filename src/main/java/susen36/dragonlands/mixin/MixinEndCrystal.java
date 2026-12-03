@@ -7,6 +7,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
@@ -129,15 +130,15 @@ public abstract class MixinEndCrystal implements IEndCrystalPatch {
 
 	@Inject(at = @At(value = "HEAD"), method = "tick", cancellable = false)
 	private void tick(CallbackInfo ci) {
-		if (this.getSelf().level.isClientSide()) return;
+		if (this.getSelf().level().isClientSide()) return;
 
 		boolean shouldHaveShield = false;
 
 		List<EnderDragon> dragons = new ArrayList<>();
-		this.getSelf().level.getEntities().get(EntityType.ENDER_DRAGON, dragons::add);
+		((ServerLevel) this.getSelf().level()).getEntities(EntityType.ENDER_DRAGON, dragon -> true, dragons);
 
 		if (!dragons.isEmpty() && dragons.stream().anyMatch(dragon -> !dragon.isDeadOrDying()) && dragons.stream().noneMatch(dragon -> dragon.nearestCrystal == this.getSelf())) {
-			for (SpikeFeature.EndSpike spike : SpikeFeature.getSpikesForLevel((ServerLevel) this.getSelf().level)) {
+			for (SpikeFeature.EndSpike spike : SpikeFeature.getSpikesForLevel((ServerLevel) this.getSelf().level())) {
 				if (spike.getTopBoundingBox().contains(this.getSelf().position())) {
 					shouldHaveShield = true;
 					break;
@@ -162,9 +163,9 @@ public abstract class MixinEndCrystal implements IEndCrystalPatch {
 
 	@Inject(at = @At(value = "HEAD"), method = "hurt", cancellable = true)
 	private void hurt(DamageSource damagesource, float amount, CallbackInfoReturnable<Boolean> info) {
-		if (this.getSelf().level.isClientSide()) return;
+		if (this.getSelf().level().isClientSide()) return;
 
-		if (hasShield() && damagesource.isProjectile()) {
+		if (hasShield() && damagesource.is(DamageTypeTags.IS_PROJECTILE)) {
 			info.setReturnValue(false);
 			info.cancel();
 		} else if (hasShield()) {
@@ -186,7 +187,7 @@ public abstract class MixinEndCrystal implements IEndCrystalPatch {
 	@Unique
 	private void playHurtSound() {
 		float pitch = 0.5F + (getShieldHealth() / (float) getMaxShieldHealth()) * 0.7F;
-		this.getSelf().level.playSound(null, this.getSelf().getX(), this.getSelf().getY(), this.getSelf().getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 0.75F, pitch);
+		this.getSelf().level().playSound(null, this.getSelf().getX(), this.getSelf().getY(), this.getSelf().getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 0.75F, pitch);
 	}
 
 	@Unique
